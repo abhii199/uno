@@ -10,7 +10,6 @@ import { TopBar } from "../components/TopBar";
 import { choreograph, type Choreo, type Fx, type Ghost } from "../lib/choreo";
 import { cardLabel, COLOR_HEX, computeGeo, discardPlace, handLayout, sortHand } from "../lib/geometry";
 import type { Snapshot, Status } from "../lib/net";
-import { sfx } from "../lib/sfx";
 
 function useViewport() {
   const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight });
@@ -74,13 +73,12 @@ export function Table({ snap, status, error, send, room, onLeave }: Props) {
   }, []);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  // Play this snapshot's sounds and effects once.
+  // Run this snapshot's effects once.
   const processed = useRef(-1);
   useLayoutEffect(() => {
     if (processed.current === snap.seq) return;
     processed.current = snap.seq;
     if (choreo.ghosts.length) setGhosts((g) => [...g, ...choreo.ghosts]);
-    for (const q of choreo.cues) later(q.delay, () => sfx[q.sound]());
     for (const f of choreo.fx) {
       later(f.delay, () => {
         if (f.kind === "shake") {
@@ -93,11 +91,7 @@ export function Table({ snap, status, error, send, room, onLeave }: Props) {
     }
   }, [snap.seq, choreo, later, animateStage, stage]);
 
-  // A turn chime when it comes round to you.
   const myTurn = view.phase === "playing" && view.turnPlayerId === me;
-  useEffect(() => {
-    if (myTurn) later(Math.max(0.2, choreo.settle - 0.3), () => sfx.turn());
-  }, [myTurn, snap.seq]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Results wait until the last card has landed.
   const over = view.phase === "roundOver" || view.phase === "gameOver";
@@ -116,7 +110,6 @@ export function Table({ snap, status, error, send, room, onLeave }: Props) {
     if (!error || error.seq === errorAtMount.current) return; // only errors that arrive while at the table
     setPending(null);
     setToast({ text: error.message, id: error.seq });
-    sfx.nope();
   }, [error?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!pending) return;
@@ -147,7 +140,6 @@ export function Table({ snap, status, error, send, room, onLeave }: Props) {
       setPicking(null);
       setHoverId(null);
       setPending({ cardId: card.id, at: Date.now() });
-      sfx.flick();
       send({ type: "play", cardId: card.id, color });
     },
     [send],
@@ -155,7 +147,6 @@ export function Table({ snap, status, error, send, room, onLeave }: Props) {
 
   const tryPlay = (card: Card) => {
     if (!playable.has(card.id)) {
-      sfx.nope();
       setToast({
         text: !myTurn ? "Wait for your turn" : view.pending ? "Finish the current step first" : "That card doesn't match",
         id: Date.now(),

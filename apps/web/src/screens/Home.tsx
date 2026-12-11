@@ -2,7 +2,7 @@ import type { Card } from "@last-card/game-core";
 import { motion } from "motion/react";
 import { useState } from "react";
 import { CardFace } from "../components/CardFace";
-import { getName, newRoomCode, normalizeCode, saveName } from "../lib/identity";
+import { getName, newRoomCode, normalizeCode, requestBots, saveName } from "../lib/identity";
 
 const HERO: Card[] = [
   { id: "h1", color: "blue", value: "2" },
@@ -19,7 +19,7 @@ export function Home({ initialCode, onEnter }: { initialCode?: string; onEnter: 
   const [problem, setProblem] = useState<string | null>(null);
   const cw = Math.min(118, Math.max(78, window.innerWidth / 6));
 
-  const go = (roomCode: string) => {
+  const go = (roomCode: string, bots = 0) => {
     if (!name.trim()) {
       setProblem("Add your name so friends know who you are.");
       return;
@@ -29,6 +29,7 @@ export function Home({ initialCode, onEnter }: { initialCode?: string; onEnter: 
       return;
     }
     saveName(name);
+    if (bots) requestBots(roomCode, bots);
     onEnter(roomCode);
   };
 
@@ -56,7 +57,7 @@ export function Home({ initialCode, onEnter }: { initialCode?: string; onEnter: 
       <motion.h1 className="wordmark" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>
         Last Card
       </motion.h1>
-      <p className="tagline">Card night with your friends. Make a room, share the code, play.</p>
+      <p className="tagline">Make a room, share the code, play with friends. No one around? Play against the computer.</p>
 
       <form
         className="home__form"
@@ -111,7 +112,10 @@ export function Home({ initialCode, onEnter }: { initialCode?: string; onEnter: 
             <button className="btn btn--primary btn--big" type="submit">
               Create a room
             </button>
-            <button type="button" className="btn" onClick={() => setJoining(true)}>
+            <button type="button" className="btn" onClick={() => go(newRoomCode(), 3)}>
+              Play against the computer
+            </button>
+            <button type="button" className="btn btn--ghost" onClick={() => setJoining(true)}>
               Join with a code
             </button>
           </>

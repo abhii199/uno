@@ -12,7 +12,18 @@ export function avatarTone(id: string) {
 export function Avatar({ player, isTurn, size = 44 }: { player: PlayerView; isTurn: boolean; size?: number }) {
   return (
     <div className="avatar" style={{ width: size, height: size, background: avatarTone(player.id) }}>
-      <span>{player.name.slice(0, 1).toUpperCase()}</span>
+      {player.bot ? (
+        <svg className="avatar__bot" viewBox="0 0 24 24" aria-label="Computer player">
+          <line x1="12" y1="2.5" x2="12" y2="6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="12" cy="2.5" r="1.6" fill="currentColor" />
+          <rect x="4" y="6" width="16" height="13" rx="4.5" fill="none" stroke="currentColor" strokeWidth="2" />
+          <circle cx="9" cy="12" r="1.8" fill="currentColor" />
+          <circle cx="15" cy="12" r="1.8" fill="currentColor" />
+          <path d="M9.5 16h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      ) : (
+        <span>{player.name.slice(0, 1).toUpperCase()}</span>
+      )}
       {isTurn && <motion.div layoutId="turn-ring" className="turn-ring" transition={SPRING} />}
     </div>
   );

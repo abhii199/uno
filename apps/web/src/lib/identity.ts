@@ -31,6 +31,23 @@ export function normalizeCode(raw: string): string {
   return raw.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
 }
 
+const AUTO_BOTS_KEY = "lc:autobots";
+
+/** Remember to fill a new room with computer players once we're in its lobby. */
+export function requestBots(code: string, count: number) {
+  sessionStorage.setItem(AUTO_BOTS_KEY, `${code}:${count}`);
+}
+
+/** How many computer players were asked for in this room (read once). */
+export function takeBotRequest(code: string): number {
+  const raw = sessionStorage.getItem(AUTO_BOTS_KEY);
+  if (!raw) return 0;
+  const [room, count] = raw.split(":");
+  if (room !== code) return 0;
+  sessionStorage.removeItem(AUTO_BOTS_KEY);
+  return Number(count) || 0;
+}
+
 export function inviteLink(code: string): string {
   return `${location.origin}${location.pathname}#${code}`;
 }

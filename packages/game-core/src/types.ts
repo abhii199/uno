@@ -20,6 +20,8 @@ export interface Player {
   hand: Card[];
   score: number;
   connected: boolean;
+  /** A computer player, run by the room server. */
+  bot: boolean;
   /** Called "last card" while holding 1–2 cards; reset whenever they draw. */
   saidLastCard: boolean;
 }
@@ -75,6 +77,7 @@ export type Action =
   | { type: "accept" }
   | { type: "chooseColor"; color: Color }
   | { type: "kick"; targetId: string }
+  | { type: "addBot" }
   | { type: "leave" };
 
 export type GameEvent =
@@ -100,6 +103,7 @@ export interface PlayerView {
   handCount: number;
   score: number;
   connected: boolean;
+  bot: boolean;
   saidLastCard: boolean;
 }
 
