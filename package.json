@@ -1,0 +1,11 @@
+{
+  "name": "last-card",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter ./apps/* dev",
+    "test": "pnpm --filter @last-card/game-core test",
+    "build": "pnpm --filter @last-card/web build",
+    "deploy:server": "pnpm --filter @last-card/server deploy"
+  }
+}
