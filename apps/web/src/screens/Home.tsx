@@ -73,7 +73,7 @@ export function Home({ initialCode, onEnter }: { initialCode?: string; onEnter: 
             value={name}
             maxLength={16}
             autoComplete="nickname"
-            placeholder="e.g. Priya"
+            placeholder="e.g. Abhi"
             autoFocus={!name}
             onChange={(e) => {
               setName(e.target.value);
