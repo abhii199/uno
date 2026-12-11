@@ -2,8 +2,14 @@ import { PartySocket } from "partysocket";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Action, ClientMessage, GameEvent, GameView, ServerMessage } from "@last-card/game-core";
 
-/** Game server address. Set VITE_SERVER_HOST on Vercel; locally it's the wrangler dev server. */
-const HOST: string = (import.meta.env.VITE_SERVER_HOST || `${location.hostname}:8787`)
+/** The deployed game server on Cloudflare. */
+const LIVE_SERVER = "last-card-server.abhishek-2226cse1170.workers.dev";
+
+/**
+ * Game server address: VITE_SERVER_HOST if set, the local wrangler dev server during
+ * development, otherwise the live server.
+ */
+const HOST: string = (import.meta.env.VITE_SERVER_HOST || (import.meta.env.DEV ? `${location.hostname}:8787` : LIVE_SERVER))
   .replace(/^(https?|wss?):\/\//, "")
   .replace(/\/+$/, "");
 

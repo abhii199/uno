@@ -1,7 +1,8 @@
+// Game server config. It lives at the repository root so `wrangler deploy` works both from
+// here (Cloudflare's GitHub build) and from apps/server (`pnpm --filter @last-card/server run deploy`).
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "last-card-server",
-  "main": "src/index.ts",
+  "main": "apps/server/src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "durable_objects": {

@@ -9,7 +9,8 @@ rules, sometimes catch you when you forget to call your last card, and pause whi
 
 ```
 apps/web            The game you open in a browser (React + Motion). Hosted on Vercel.
-apps/server         The room server: one Durable Object per room. Hosted on Cloudflare.
+apps/server         The room server: one Durable Object per room. Hosted on Cloudflare
+                    (config: wrangler.jsonc at the repository root).
 packages/game-core  The rules engine, shared by both. All the rule tests live here.
 scripts/bots.mjs    Fake remote players, for testing several people in one room.
 ```
@@ -44,37 +45,17 @@ pnpm test
 
 ## Put it online (free)
 
-### 1. Game server on Cloudflare
+It's already live:
 
-Create a free account at https://dash.cloudflare.com/sign-up, then:
+- **Game server:** `last-card-server.abhishek-2226cse1170.workers.dev` on Cloudflare. Cloudflare redeploys it
+  from GitHub on every push to `main`; the config is `wrangler.jsonc` at the repository root.
+- **Website:** Vercel, project Root Directory `apps/web`. It redeploys on every push to `main` and connects
+  to the server above by default. Set `VITE_SERVER_HOST` only to point it at a different server.
 
-```bash
-cd apps/server
-```
-
-```bash
-npx wrangler login
-```
+To deploy the server from your own computer instead:
 
 ```bash
-npx wrangler deploy
-```
-
-It prints an address like `last-card-server.<your-name>.workers.dev`. Copy it.
-
-### 2. Website on Vercel
-
-1. Push this folder to a GitHub repository.
-2. At https://vercel.com/new, import the repository.
-3. Set **Root Directory** to `apps/web`. Vercel detects Vite on its own.
-4. Under **Environment Variables**, add `VITE_SERVER_HOST` with the address from step 1
-   (for example `last-card-server.yourname.workers.dev`).
-5. Deploy. Share the `*.vercel.app` link with your friends.
-
-Without GitHub you can deploy from your computer instead:
-
-```bash
-cd apps/web && npx vercel --prod -e VITE_SERVER_HOST=last-card-server.yourname.workers.dev
+pnpm --filter @last-card/server run deploy
 ```
 
 ## How it stays smooth and correct
