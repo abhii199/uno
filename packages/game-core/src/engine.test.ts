@@ -430,3 +430,90 @@ describe("full random games", () => {
     }
   });
 });
+
+// ───────── computer players ─────────
+
+import { botAction, botCatchers } from "./bot";
+
+describe("computer players", () => {
+  it("the host can add bots in the lobby, never mid-game", () => {
+    let s = lobby(1);
+    s = act(s, "p0", { type: "addBot" }).state;
+    s = act(s, "p0", { type: "addBot" }).state;
+    expect(s.players.map((p) => p.bot)).toEqual([false, true, true]);
+    expect(new Set(s.players.map((p) => p.name)).size).toBe(3);
+    s = act(s, "p0", { type: "start" }).state;
+    expect(() => act(s, "p0", { type: "addBot" })).toThrow();
+  });
+
+  it("only the host can add bots", () => {
+    expect(() => act(lobby(2), "p1", { type: "addBot" })).toThrow(/host/);
+  });
+
+  it("the host role never passes to a bot", () => {
+    let s = lobby(2);
+    s = act(s, "p0", { type: "addBot" }).state;
+    s = act(s, "p0", { type: "leave" }).state;
+    expect(s.hostId).toBe("p1");
+    s = act(s, "p1", { type: "leave" }).state;
+    expect(s.hostId).toBeNull();
+  });
+
+  it("never plays an illegal Wild Draw Four", () => {
+    const s = position([[c(null, "wild4", "w4"), c("red", "8", "r8"), c("blue", "1")], [c("red", "1"), c("red", "2")]], c("red", "3"));
+    for (let i = 0; i < 50; i++) {
+      const a = botAction(s, "p0");
+      expect(a).not.toMatchObject({ type: "play", cardId: "w4" });
+    }
+  });
+
+  it("picks a colour it holds for wild cards", () => {
+    const s = position([[c(null, "wild", "w"), c("green", "8"), c("green", "1"), c("blue", "1")], [c("red", "1")]], c("red", "3"));
+    expect(botAction(s, "p0", () => 0.99)).toEqual({ type: "play", cardId: "w", color: "green" });
+  });
+
+  it("calls last card before playing its second-to-last card", () => {
+    const s = position([[c("red", "8"), c("red", "1")], [c("red", "1")]], c("red", "3"));
+    expect(botAction(s, "p0", () => 0.1)).toEqual({ type: "callLast" });
+  });
+
+  it("waits when it's not its turn", () => {
+    const s = position([[c("red", "8")], [c("red", "1")]], c("red", "3"));
+    expect(botAction(s, "p1")).toBeNull();
+  });
+
+  it("only bots other than the forgetful player can catch them", () => {
+    let s = lobby(1);
+    s = act(s, "p0", { type: "addBot" }).state;
+    s = act(s, "p0", { type: "addBot" }).state;
+    s.phase = "playing";
+    s.vulnerableId = "bot-1";
+    expect(botCatchers(s)).toEqual(["bot-2"]);
+  });
+
+  it("whole games played only by bots always finish with legal moves", () => {
+    for (let seed = 1; seed <= 120; seed++) {
+      let s = lobby(1, seed);
+      const bots = 1 + (seed % 8);
+      for (let b = 0; b < bots; b++) s = act(s, "p0", { type: "addBot" }).state;
+      s = act(s, "p0", { type: "setTarget", score: 0 }).state;
+      s = act(s, "p0", { type: "start" }).state;
+      let r = seed;
+      const rand = () => (r = (r * 16807) % 2147483647) / 2147483647;
+      let moves = 0;
+      while (s.phase === "playing" && moves < 3000) {
+        const catcher = botCatchers(s)[0];
+        if (catcher && rand() < 0.5) {
+          s = act(s, catcher, { type: "catch", targetId: s.vulnerableId! }).state;
+          continue;
+        }
+        const actor = s.players.find((p) => botAction(s, p.id, rand) !== null);
+        expect(actor).toBeDefined();
+        s = act(s, actor!.id, botAction(s, actor!.id, rand)!).state; // throws on an illegal move
+        moves++;
+        expect(totalCards(s)).toBe(108);
+      }
+      expect(s.phase).toBe("gameOver");
+    }
+  });
+});

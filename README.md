@@ -3,11 +3,15 @@
 A multiplayer card game for you and your friends: make a room, share the 4-letter code, play.
 Standard rules (108-card deck, Wild Draw Four challenges, last-card penalty, scoring to 500).
 
+No friends around? Pick **Play against the computer** on the home screen, or have the host press
+**Add a computer player** in the lobby. Computer players are run by the room server, follow the same
+rules, sometimes catch you when you forget to call your last card, and pause while nobody is connected.
+
 ```
 apps/web            The game you open in a browser (React + Motion). Hosted on Vercel.
 apps/server         The room server: one Durable Object per room. Hosted on Cloudflare.
 packages/game-core  The rules engine, shared by both. All the rule tests live here.
-scripts/bots.mjs    Computer players for testing.
+scripts/bots.mjs    Fake remote players, for testing several people in one room.
 ```
 
 Both hosts are free and need no credit card. A group of friends uses a tiny fraction of the free limits.
@@ -25,7 +29,8 @@ pnpm dev
 Open http://localhost:5173. The game server runs at http://localhost:8787.
 Friends on the same Wi-Fi can join at `http://<your-computer's-IP>:5173`.
 
-To test alone, create a room and add computer players (replace `ABCD` with your room code):
+To test what several real people joining looks like, connect fake players from the command line
+(replace `ABCD` with your room code):
 
 ```bash
 node scripts/bots.mjs ABCD 3

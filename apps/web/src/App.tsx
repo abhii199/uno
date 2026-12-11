@@ -2,7 +2,6 @@ import { MotionConfig } from "motion/react";
 import { useEffect, useState } from "react";
 import { getName, getPlayerId, normalizeCode } from "./lib/identity";
 import { useRoom } from "./lib/net";
-import { unlockAudio } from "./lib/sfx";
 import { Home } from "./screens/Home";
 import { Lobby } from "./screens/Lobby";
 import { Table } from "./screens/Table";
@@ -20,7 +19,6 @@ export function App() {
   useEffect(() => {
     const on = () => setRoom(readRoom());
     window.addEventListener("hashchange", on);
-    window.addEventListener("pointerdown", unlockAudio, { once: true });
     return () => window.removeEventListener("hashchange", on);
   }, []);
 

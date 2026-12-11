@@ -13,6 +13,7 @@ export const HAND_SIZE = 7;
 export const MAX_PLAYERS = 10;
 export const MIN_PLAYERS = 2;
 export const TARGET_OPTIONS = [0, 100, 200, 300, 500] as const;
+export const BOT_NAMES = ["Pixel", "Gizmo", "Nova", "Sprocket", "Bleep", "Widget", "Ziggy", "Cosmo", "Rivet"];
 
 /** A move that breaks the rules. The message is safe to show to the player. */
 export class RuleError extends Error {}
@@ -253,7 +254,7 @@ export function addPlayer(prev: GameState, id: string, rawName: string): Result 
     if (s.phase === "playing" || s.phase === "roundOver")
       throw new RuleError("A game is in progress. Wait for it to finish.");
     if (s.players.length >= MAX_PLAYERS) throw new RuleError("This room is full (10 players).");
-    const player: Player = { id, name, hand: [], score: 0, connected: true, saidLastCard: false };
+    const player: Player = { id, name, hand: [], score: 0, connected: true, bot: false, saidLastCard: false };
     s.players.push(player);
   }
   if (!s.hostId) s.hostId = id;
@@ -268,7 +269,7 @@ export function setConnected(prev: GameState, id: string, connected: boolean): G
   p.connected = connected;
   // Hand the host role to someone still here.
   if (!connected && s.hostId === id) {
-    const other = s.players.find((x) => x.connected && x.id !== id);
+    const other = s.players.find((x) => x.connected && !x.bot && x.id !== id);
     if (other) s.hostId = other.id;
   }
   if (connected && s.hostId && !s.players.find((x) => x.id === s.hostId)?.connected) s.hostId = id;
@@ -312,7 +313,10 @@ function removePlayerMut(s: GameState, id: string, ev: GameEvent[]) {
     }
   }
   if (s.vulnerableId === id) s.vulnerableId = null;
-  if (s.hostId === id) s.hostId = s.players.find((p) => p.connected)?.id ?? s.players[0]?.id ?? null;
+  if (s.hostId === id) {
+    const humans = s.players.filter((p) => !p.bot);
+    s.hostId = humans.find((p) => p.connected)?.id ?? humans[0]?.id ?? null;
+  }
 }
 
 // ───────────────────────── actions ─────────────────────────
@@ -356,6 +360,18 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
       if (action.targetId === playerId) throw new RuleError("Use Leave to leave the room.");
       indexOf(s, action.targetId);
       removePlayerMut(s, action.targetId, ev);
+      break;
+    }
+
+    case "addBot": {
+      requireHost(s, playerId);
+      if (s.phase !== "lobby" && s.phase !== "gameOver") throw new RuleError("Add computer players between games.");
+      if (s.players.length >= MAX_PLAYERS) throw new RuleError("This room is full (10 players).");
+      const used = new Set(s.players.map((p) => p.name));
+      const name = BOT_NAMES.find((n) => !used.has(n)) ?? `Bot ${s.players.length + 1}`;
+      let n = 1;
+      while (s.players.some((p) => p.id === `bot-${n}`)) n++;
+      s.players.push({ id: `bot-${n}`, name, hand: [], score: 0, connected: true, bot: true, saidLastCard: false });
       break;
     }
 

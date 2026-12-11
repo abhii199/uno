@@ -1,9 +1,9 @@
 import { TARGET_OPTIONS, type Action, type GameView } from "@last-card/game-core";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Avatar } from "../components/Seat";
 import { copyInvite, TopBar } from "../components/TopBar";
-import { inviteLink } from "../lib/identity";
+import { inviteLink, takeBotRequest } from "../lib/identity";
 import type { Status } from "../lib/net";
 
 const TILE_TONES = ["var(--red)", "var(--yellow)", "var(--green)", "var(--blue)"];
@@ -20,6 +20,16 @@ export function Lobby({ view, room, status, send, onLeave, error }: {
   const host = view.players.find((p) => p.id === view.hostId);
   const [copied, setCopied] = useState(false);
   const enough = view.players.length >= 2;
+  const full = view.players.length >= 10;
+
+  // "Play against the computer" from the home screen: fill the room once we're its host.
+  const filled = useRef(false);
+  useEffect(() => {
+    if (filled.current || !isHost) return;
+    filled.current = true;
+    const wanted = takeBotRequest(room) - view.players.filter((p) => p.bot).length;
+    for (let i = 0; i < wanted; i++) send({ type: "addBot" });
+  }, [isHost, room, send, view.players]);
 
   return (
     <div className="lobby">
@@ -76,6 +86,7 @@ export function Lobby({ view, room, status, send, onLeave, error }: {
                     {p.id === view.me && <span className="muted"> (you)</span>}
                   </span>
                   {p.id === view.hostId && <span className="pill">Host</span>}
+                  {p.bot && <span className="pill pill--bot">Computer</span>}
                   {!p.connected && <span className="pill pill--away">Away</span>}
                   {isHost && p.id !== view.me && (
                     <button className="btn btn--tiny btn--ghost" onClick={() => send({ type: "kick", targetId: p.id })}>
@@ -86,7 +97,12 @@ export function Lobby({ view, room, status, send, onLeave, error }: {
               ))}
             </AnimatePresence>
           </ul>
-          {!enough && <p className="muted">Waiting for at least one more player. Send them the link.</p>}
+          {isHost && !full && (
+            <button className="btn btn--add" onClick={() => send({ type: "addBot" })}>
+              + Add a computer player
+            </button>
+          )}
+          {!enough && <p className="muted">You need at least one more player. Send friends the link, or add a computer player.</p>}
 
           <div className="lobby__settings">
             <h3>Play to</h3>

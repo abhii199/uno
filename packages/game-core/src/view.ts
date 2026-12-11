@@ -30,6 +30,7 @@ export function viewFor(s: GameState, viewerId: string): GameView {
       handCount: p.hand.length,
       score: p.score,
       connected: p.connected,
+      bot: p.bot,
       saidLastCard: p.saidLastCard,
     })),
     hostId: s.hostId,
